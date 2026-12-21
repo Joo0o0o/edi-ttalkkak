@@ -94,7 +94,9 @@ test.after(async () => {
 
 test('UI-01 열기: 보안 맥락·실제 클립보드 API 존재·네트워크 0·브라우저 저장소 미사용·CSP·틀 없으면 복사 막힘', async () => {
   await b.open(URL, null);
-  assert.equal(await b.evaluate('document.title'), '아이밸런스 EDI 차트생성기');
+  assert.equal(await b.evaluate('document.title'), 'EDI 딸깍');
+  assert.equal(await b.evaluate("document.getElementById('consent').hidden"), true, '시험용 단독 HTML은 확장이 아니라 동의 고지를 쓰지 않는다');
+  assert.equal(await b.evaluate('document.body.dataset.consent'), undefined);
   assert.equal(await b.evaluate('window.isSecureContext'), true);
   assert.equal(await b.evaluate("typeof (navigator.clipboard && navigator.clipboard.writeText)"), 'function');
   assert.match(await b.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]').content"), /default-src 'none'/);

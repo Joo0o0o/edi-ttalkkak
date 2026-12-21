@@ -28,6 +28,7 @@ EXT_DIR = OUT_DIR / EXT_NAME
 EXT_ZIP = OUT_DIR / f"{EXT_NAME}.zip"
 PANEL_SCRIPTS = ["edi-core.js", "app.js", "capture.js", "panel.js"]
 CSP_META = '<meta http-equiv="Content-Security-Policy"'
+PRIVACY_URL = "https://github.com/Joo0o0o/edi-ttalkkak/blob/main/PRIVACY.md"
 
 
 def read(name: str) -> str:
@@ -58,7 +59,13 @@ def panel_html() -> bytes:
     html = "\n".join(lines) + "\n"
     style = '<link rel="stylesheet" href="styles.css">'
     scripts = "\n".join(f'<script src="{name}"></script>' for name in PANEL_SCRIPTS)
-    for marker, payload in (("<style>/*__STYLE__*/</style>", style), ("<script>/*__SCRIPT__*/</script>", scripts)):
+    # 확장 패널만: 동의 기록을 확인하기 전에는 패널 내용을 가린다(app.js가 'ok'/'needed'로 바꾼다).
+    # 고지의 개인정보처리방침은 패널에서만 링크로 바꾼다. 시험용 단독 HTML은 외부 주소를 담지 않는다(UI-01).
+    body = '<body data-frames="loading">'
+    privacy = '<span id="privacy-ref">개인정보처리방침(GitHub edi-ttalkkak 저장소의 PRIVACY.md)</span>'
+    privacy_link = f'<a id="privacy-ref" href="{PRIVACY_URL}" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>'
+    for marker, payload in (("<style>/*__STYLE__*/</style>", style), ("<script>/*__SCRIPT__*/</script>", scripts),
+                            (body, '<body data-frames="loading" data-consent="checking">'), (privacy, privacy_link)):
         if html.count(marker) != 1:
             raise SystemExit(f"marker {marker} must appear exactly once")
         html = html.replace(marker, payload)

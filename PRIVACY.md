@@ -1,8 +1,10 @@
 # EDI 딸깍 개인정보처리방침
 
-시행일: 2026-12-21 · 대상: 크롬 확장 프로그램 **EDI 딸깍(아이밸런스 EDI 차트생성기)** (v0.3.0 이후)
+시행일: 2026-12-21 · 대상: 크롬 확장 프로그램 **EDI 딸깍** (v0.3.0 이후. v0.3.0까지의 크롬 표시 이름은 ‘아이밸런스 EDI 차트생성기’. 첫 실행 동의 화면은 v0.3.1부터)
 
 EDI 딸깍은 한의사 주성수가 개인적으로 만든 무료 도구입니다. 아이밸런스 공식 제품이 아닙니다. 이 문서는 확장 프로그램이 어떤 정보를 다루고, 무엇을 저장하며, 어디에도 보내지 않는다는 점을 설명합니다.
+
+처음 실행하면 이 내용의 요약을 사이드 패널에서 먼저 보여 주고 **동의하고 시작**을 눌러야 사용할 수 있습니다. 동의하기 전에는 결과지를 읽지 않습니다.
 
 ## 1. 다루는 정보
 
@@ -15,11 +17,11 @@ EDI 딸깍은 한의사 주성수가 개인적으로 만든 무료 도구입니�
 
 ## 2. 저장하는 곳
 
-- 이 컴퓨터의 크롬 확장 저장소에 **원장님 차팅 틀**과, 틀이 여러 벌일 때 **다음 차례 숫자 하나**만 저장합니다. 크롬 계정 동기화 저장소는 쓰지 않습니다.
+- 이 컴퓨터의 크롬 확장 저장소에 **원장님 차팅 틀**, 틀이 여러 벌일 때 **다음 차례 숫자 하나**, **동의 기록**만 저장합니다. 동의 기록은 동의했는지만 나타내는 숫자 1이며, 날짜나 다른 정보는 담지 않습니다. 크롬 계정 동기화 저장소는 쓰지 않습니다.
 - 차팅 틀은 저장 후 30일이 지나면 자동으로 지워집니다.
 - 결과지 문구, 진료 내용, 완성된 EDI 문구 같은 **환자 관련 입력은 저장하지 않습니다.** 사이드 패널을 닫으면 지워집니다.
 - 탭 주소는 확인에만 쓰고 저장하지 않습니다.
-- 클립보드에는 사용자가 **EDI 문구 복사**를 누를 때만 씁니다.
+- 클립보드에는 사용자가 **EDI 문구 복사** 또는 **AI 요청문 복사**를 누를 때만 씁니다.
 
 ## 3. 보내거나 공유하지 않습니다
 
@@ -29,7 +31,7 @@ EDI 딸깍은 한의사 주성수가 개인적으로 만든 무료 도구입니�
 
 ## 4. 삭제
 
-- 확장 프로그램을 삭제하면 저장된 차팅 틀도 함께 지워집니다.
+- 확장 프로그램을 삭제하면 저장된 차팅 틀과 동의 기록도 함께 지워집니다.
 - **틀 바꾸기**로 언제든 새 틀로 바꿀 수 있습니다. 틀은 저장 후 30일이 지나면 자동으로 지워집니다.
 
 ## 5. Chrome 웹 스토어 사용자 데이터 정책
@@ -45,17 +47,19 @@ EDI 딸깍은 한의사 주성수가 개인적으로 만든 무료 도구입니�
 
 # EDI 딸깍 Privacy Policy (English)
 
-Effective: 2026-12-21 · Applies to the Chrome extension **EDI 딸깍 (iBalance EDI chart generator)** (v0.3.0 and later).
+Effective: 2026-12-21 · Applies to the Chrome extension **EDI 딸깍** (v0.3.0 and later; shown in Chrome as "아이밸런스 EDI 차트생성기" up to v0.3.0; the first-run consent screen from v0.3.1).
 
 EDI 딸깍 is a free tool made personally by Seongsu Joo, a Korean medicine doctor. It is not an official iBalance product.
 
+**Notice and consent.** On first run the side panel shows a summary of this policy, and the user must click **동의하고 시작** (Agree and start) before using it. The result page is not read before consent.
+
 **Data it handles.** The "copy" text of the moire result page that is open when the user clicks "import from result page" (exam values, health information); the clinical details the user enters or selects (health information); the clinic's charting template that the user pastes; and the address of the current tab, used only to check that it is a result page.
 
-**Where it is kept.** The extension stores only the charting templates and, when there are several, one "next template" number, in Chrome's local extension storage on this computer. Templates are deleted automatically 30 days after they are saved. Result-page text, clinical details and the generated EDI text are not stored and are cleared when the side panel closes. The clipboard is written only when the user clicks the copy button.
+**Where it is kept.** The extension stores only the charting templates, one "next template" number when there are several, and a consent flag (the number 1, recording only that the user agreed; no date or other data), in Chrome's local extension storage on this computer. Templates are deleted automatically 30 days after they are saved. Result-page text, clinical details and the generated EDI text are not stored and are cleared when the side panel closes. The clipboard is written only when the user clicks the EDI text copy button or the AI request copy button.
 
 **No transfer or sharing.** The extension does not communicate with any server; its content security policy blocks network connections. It does not call any AI service; the user copies a request text into their own AI tool. That request text contains no patient data. There is no developer server, no advertising, no analytics, and no sale or transfer of data to third parties.
 
-**Deletion.** Removing the extension deletes the stored templates. Templates can be replaced at any time and are deleted automatically after 30 days.
+**Deletion.** Removing the extension deletes the stored templates and consent flag. Templates can be replaced at any time and are deleted automatically after 30 days.
 
 **Limited Use.** The use of information received by this extension will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 

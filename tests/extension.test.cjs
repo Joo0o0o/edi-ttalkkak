@@ -1,5 +1,5 @@
 'use strict';
-// EXT-01~17: 빌드한 확장(dist/)을 격리 Chrome에 설치해 사이드 패널 → 결과지에서 가져오기 → 문구 복사를 실제로 검수한다.
+// EXT-01~18: 빌드한 확장(dist/)을 격리 Chrome에 설치해 사이드 패널 → 결과지에서 가져오기 → 문구 복사를 실제로 검수한다.
 // 실행: 저장소 폴더에서 python3 build.py && node --test --test-concurrency=1 tests/extension.test.cjs (시험은 dist/를 다시 쓰지 않고 소스와 같은지만 확인한다)
 // 합성 결과지는 로컬 HTTP(127.0.0.1)로 띄운다. 실제 TEMO·환자·OS 클립보드는 쓰지 않는다.
 // 시험용 사본에만 127.0.0.1 주소 권한을 미리 넣는다(권한 창은 자동 시험에서 누를 수 없음).
@@ -87,7 +87,7 @@ test.after(async () => {
   fs.writeFileSync(path.join(QA_OUT, 'results', `ext-${RUN}.json`), JSON.stringify({
     run: RUN, synthetic: true, os_clipboard_touched: false, real_temo_accessed: false,
     extension: path.relative(path.join(ROOT, '..', '..'), EXT_DIR), zip_sha256: crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex'),
-    chrome: b && b.version, node: process.version, headless: true, passed, expected: 17, errors: b ? b.errors : null,
+    chrome: b && b.version, node: process.version, headless: true, passed, expected: 18, errors: b ? b.errors : null,
     note: '합성 TEMO 결과지(공개 코드와 같은 복사 방식)를 127.0.0.1에서 띄워 확인했다. 실제 사이드 패널 창 대신 패널 화면을 같은 창의 탭으로 열어 검수했다.'
   }, null, 2) + '\n');
   if (b) await b.close();
@@ -131,11 +131,40 @@ test('EXT-02 설치·패널: 아이콘을 누르면 패널이 열리게 설정�
   passed.push('EXT-02');
 });
 
+test('EXT-18 처음 쓰기 전 고지·동의: 동의 전에는 패널 내용을 가리고 결과지를 읽지 않으며, 동의 기록(숫자 하나)만 저장한다', async () => {
+  await panel.wait("document.body.dataset.consent !== 'checking'");
+  assert.equal(await panel.evaluate('document.body.dataset.consent'), 'needed');
+  assert.equal(await panel.evaluate("document.getElementById('consent').hidden"), false, '고지가 보인다');
+  assert.equal(await panel.evaluate("getComputedStyle(document.querySelector('.layout')).display"), 'none', '동의 전에는 입력 화면을 가린다');
+  assert.equal(await panel.evaluate("getComputedStyle(document.getElementById('reset')).display"), 'none');
+  assert.match(await panel.evaluate("document.getElementById('consent').textContent"), /읽는 정보[\s\S]*저장[\s\S]*전송[\s\S]*복사/);
+  assert.equal(await panel.evaluate("document.querySelector('#consent a').href"), 'https://github.com/Joo0o0o/edi-ttalkkak/blob/main/PRIVACY.md');
+  assert.deepEqual(await panel.evaluate('chrome.storage.local.get(null)'), {}, '동의 전에는 저장된 것이 없다');
+  // 화면을 우회해 가져오기를 눌러도 동의 전에는 결과지를 읽지 않는다.
+  await panel.evaluate("document.getElementById('import1').click(); true");
+  await pause(500);
+  assert.equal(await status(1), '', '가져오기가 시작되지 않는다');
+  assert.equal(await value('#paste1'), '');
+  await panel.viewport(360, 900);
+  await panel.screenshot(shot('ext-consent-360'));
+  await panel.viewport(1280, 900);
+  await panel.click('#consent-agree');
+  await panel.wait("document.body.dataset.consent === 'ok'");
+  assert.equal(await panel.evaluate("document.getElementById('consent').hidden"), true);
+  assert.notEqual(await panel.evaluate("getComputedStyle(document.querySelector('.layout')).display"), 'none', '동의하면 입력 화면이 보인다');
+  assert.deepEqual(await panel.evaluate('chrome.storage.local.get(null)'), { ediConsent: 1 }, '동의 기록 숫자 하나만 저장');
+  await panel.navigate(`chrome-extension://${extId}/sidepanel.html`, PANEL_READY);
+  await panel.wait("document.body.dataset.consent !== 'checking'");
+  assert.equal(await panel.evaluate('document.body.dataset.consent'), 'ok', '다시 열면 고지 없이 바로 쓴다');
+  assert.deepEqual(b.errors, []);
+  passed.push('EXT-18');
+});
+
 test('EXT-12 차팅 틀: 저장 전에는 복사를 막고, 요청문 복사→AI 답 붙여넣기→저장하면 패널을 다시 열어도 유지된다', async () => {
   assert.equal(await panel.evaluate('document.body.dataset.frames'), 'missing');
   assert.equal(await panel.evaluate("document.getElementById('frame-setup').hidden"), false);
   assert.ok((await blockCodes()).includes('FRAME_MISSING'));
-  assert.deepEqual(await panel.evaluate('chrome.storage.local.get(null)'), {}, '처음에는 저장된 것이 없다');
+  assert.deepEqual(await panel.evaluate('chrome.storage.local.get(null)'), { ediConsent: 1 }, '처음에는 동의 기록만 있다');
   await panel.click('#prompt-copy');
   await panel.wait("document.getElementById('prompt-status').textContent.startsWith('요청문을 복사했습니다')");
   const seed = Number(await panel.evaluate("document.getElementById('prompt-text').dataset.seed"));
@@ -156,7 +185,7 @@ test('EXT-12 차팅 틀: 저장 전에는 복사를 막고, 요청문 복사→A
   assert.equal(await panel.evaluate("document.getElementById('frame-setup').hidden"), true);
   assert.match(await panel.evaluate("document.getElementById('frame-state').textContent"), /^원장님 틀 사용 중 · \d{4}-\d{2}-\d{2} \d{2}:\d{2} 저장$/);
   const stored = await panel.evaluate('chrome.storage.local.get(null)');
-  assert.deepEqual(Object.keys(stored), ['ediChartFrames'], '틀 말고는 아무것도 저장하지 않는다');
+  assert.deepEqual(Object.keys(stored).sort(), ['ediChartFrames', 'ediConsent'], '틀과 동의 기록 말고는 아무것도 저장하지 않는다');
   assert.deepEqual(stored.ediChartFrames.frames, { 1: [DOCTOR_A[1]], 2: [DOCTOR_A[2]] }, '회차마다 벌 목록으로 저장(한 벌)');
   assert.equal(stored.ediChartFrames.v, 2);
   await panel.navigate(`chrome-extension://${extId}/sidepanel.html`, PANEL_READY);
@@ -208,7 +237,7 @@ test('EXT-05 2차: 1차·2차를 각각 결과지에서 가져와 기대 문구�
   await panel.click('#copy');
   await panel.wait("document.getElementById('copy-status').textContent.startsWith('복사했습니다')");
   assert.deepEqual(await panel.evaluate('window.__writes'), [expected]);
-  assert.deepEqual(Object.keys(await panel.evaluate('chrome.storage.local.get(null)')), ['ediChartFrames'], '환자 입력은 저장하지 않는다');
+  assert.deepEqual(Object.keys(await panel.evaluate('chrome.storage.local.get(null)')).sort(), ['ediChartFrames', 'ediConsent'], '환자 입력은 저장하지 않는다');
   await panel.screenshot(shot('ext-second-copied'));
   passed.push('EXT-05');
 });
@@ -257,7 +286,9 @@ test('EXT-10 주소 권한이 없으면 누를 때 그 결과지 주소만 허�
   await pause(200);
   // 자동 시험에서는 Chrome 권한 창을 누를 수 없으므로, 요청 내용을 기록하고 ‘거절’로 답하는 대역을 쓴다.
   const denyStub = "window.__requested = []; Object.defineProperty(chrome.permissions, 'request', { configurable: true, writable: true, value: async request => { window.__requested.push(request); return false; } });";
-  const plain = await b.newPage(`chrome-extension://${plainId}/sidepanel.html`, { initScript: denyStub, ready: "!!document.getElementById('import1')" });
+  const plain = await b.newPage(`chrome-extension://${plainId}/sidepanel.html`, { initScript: denyStub, ready: "!!document.getElementById('import1') && document.body.dataset.consent === 'needed'" });
+  await plain.click('#consent-agree');
+  await plain.wait("document.body.dataset.consent === 'ok'");
   await plain.click('#import1');
   await plain.wait("document.getElementById('import1-status').textContent.length > 0 && !document.getElementById('import1-status').textContent.endsWith('…')");
   assert.deepEqual(await plain.evaluate('window.__requested'), [{ origins: ['http://127.0.0.1/*'] }], '아이콘을 따로 누르지 않아도 지금 탭 주소로 허용을 묻는다');
@@ -331,7 +362,7 @@ test('EXT-15 틀 여러 벌: 저장한 3벌을 패널을 열 때·새 환자마�
   assert.equal(await current(last), 'C', '새 환자도 다음 벌');
   await last.wait("chrome.storage.local.get('ediFrameTurn').then(g => g.ediFrameTurn === 6)");
   const stored = await last.evaluate('chrome.storage.local.get(null)');
-  assert.deepEqual(Object.keys(stored).sort(), ['ediChartFrames', 'ediFrameTurn'], '틀과 차례 숫자만 저장한다(환자 입력 없음)');
+  assert.deepEqual(Object.keys(stored).sort(), ['ediChartFrames', 'ediConsent', 'ediFrameTurn'], '틀·차례 숫자·동의 기록만 저장한다(환자 입력 없음)');
   assert.equal(stored.ediFrameTurn, 6);
   assert.deepEqual(stored.ediChartFrames.frames, sets);
   await last.viewport(360, 900);
@@ -347,7 +378,7 @@ test('EXT-16 틀 30일: 30일 지난 틀은 저장소에서 틀과 차례를 지
   const old = new Date(Date.now() - 31 * 86400000).toISOString();
   await page.evaluate("chrome.storage.local.set({ ediChartFrames: { v: 2, frames: { 1: [" + JSON.stringify(DOCTOR_A[1]) + "], 2: [" + JSON.stringify(DOCTOR_A[2]) + "] }, savedAt: '" + old + "' }, ediFrameTurn: 4 })");
   await page.wait("document.body.dataset.frames === 'expired'");
-  await page.wait("chrome.storage.local.get(null).then(all => Object.keys(all).length === 0)");
+  await page.wait("chrome.storage.local.get(null).then(all => JSON.stringify(all) === JSON.stringify({ ediConsent: 1 }))");
   assert.equal(await page.evaluate("document.getElementById('frame-state').textContent"), '저장한 지 30일이 지나 틀을 지웠습니다 · 새로 만들어 저장해 주세요');
   assert.equal(await page.evaluate("document.getElementById('frame-setup').hidden"), false, '설정 화면을 연다');
   assert.equal(await page.evaluate("document.getElementById('frame1').value"), '');

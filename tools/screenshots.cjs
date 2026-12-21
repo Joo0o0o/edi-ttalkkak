@@ -71,6 +71,12 @@ const sets = { 1: [DOCTOR_W[1], DOCTOR_C[1], DOCTOR_B[1]], 2: [DOCTOR_W[2], DOCT
     const noScrollbar = "(() => { const s = document.createElement('style'); s.textContent = '::-webkit-scrollbar{display:none}html{scrollbar-width:none}'; document.head.appendChild(s); })()";
     await panel.evaluate(noScrollbar);
 
+    // 0) 처음 쓰기 전 고지·동의(v0.3.1~). 동의해야 패널 내용이 보인다.
+    await panel.wait("document.body.dataset.consent === 'needed'");
+    await shot(panel, 'consent');
+    await panel.click('#consent-agree');
+    await panel.wait("document.body.dataset.consent === 'ok'");
+
     // 1) 처음 한 번: 틀 설정 화면
     await shot(panel, 'setup');
     // 2) AI 답을 붙여넣으면 A·B·C 세 벌
@@ -134,11 +140,12 @@ const sets = { 1: [DOCTOR_W[1], DOCTOR_C[1], DOCTOR_B[1]], 2: [DOCTOR_W[2], DOCT
     fs.mkdirSync(OUT, { recursive: true });
     await compose('00-side-panel', shots.imported, pasteTop, true);
     await compose('01-frame-setup', shots.setup, 0, false);
+    await compose('04-consent', shots.consent, 0, false);
     await compose('02-frame-sets', shots.sets, setsTop, false);
     await compose('03-edi-text', shots.text, textTop, true);
     await compose('05-expiry-warning', shots.expiry, 0, false);
     if (b.errors.length) console.warn('콘솔 오류:', b.errors);
-    console.log('wrote', ['00-side-panel', '01-frame-setup', '02-frame-sets', '03-edi-text', '05-expiry-warning'].map(n => n + '.png').join(', '));
+    console.log('wrote', ['00-side-panel', '01-frame-setup', '02-frame-sets', '03-edi-text', '04-consent', '05-expiry-warning'].map(n => n + '.png').join(', '));
   } finally {
     await b.close();
     server.close();

@@ -1,6 +1,7 @@
 /* 아이밸런스 EDI 차트생성기 — 화면.
  * 환자 입력은 메모리에만 있고 저장·전송하지 않는다(EDI-01).
- * 원장님 차팅 틀만 이 PC에 저장한다(EDI-18: 확장은 chrome.storage.local, 시험용 단독 HTML은 메모리). */
+ * 원장님 차팅 틀만 이 PC에 저장한다(EDI-18: 확장은 chrome.storage.local, 시험용 단독 HTML은 메모리).
+ * 확장은 처음 쓰기 전에 고지·동의를 받고, 동의 기록(숫자 하나)만 더 저장한다(EXT-G). */
 (function () {
   'use strict';
   const Core = window.EdiCore;
@@ -66,6 +67,28 @@
     return { load: () => Promise.resolve(memory), save: value => { memory = value; return Promise.resolve(); } };
   })();
   let turn = 0;
+
+  // ---------- 처음 쓰기 전 고지·동의 (EXT-G, 2026-12-21 웹스토어 등록 준비) ----------
+  // 확장에서만: 동의 기록이 없으면 패널 내용을 가리고(styles.css) 고지를 보인다. 동의 전에는 결과지를 읽지 않는다(panel.js도 확인).
+  // 시험용 단독 HTML은 확장이 아니므로 고지를 쓰지 않는다.
+  const CONSENT_KEY = 'ediConsent';
+  const CONSENT_VERSION = 1;
+  function setConsent(ok) {
+    document.body.dataset.consent = ok ? 'ok' : 'needed';
+    $('consent').hidden = ok;
+  }
+  if (chromeLocal) {
+    chromeLocal.get(CONSENT_KEY).then(got => setConsent(got[CONSENT_KEY] === CONSENT_VERSION), () => setConsent(false));
+    $('consent-agree').addEventListener('click', async () => {
+      try {
+        await chromeLocal.set({ [CONSENT_KEY]: CONSENT_VERSION });
+      } catch (error) {
+        return;
+      }
+      setConsent(true);
+      el.paste1.focus();
+    });
+  }
 
   let frames = null; // 저장된 틀 {1: [A, B, C], 2: [A, B, C]}(있는 벌만)
   let framesSavedAt = '';
@@ -880,6 +903,8 @@
   // 다른 창의 패널에서 틀을 저장하면 이 패널에도 반영한다(같은 PC·같은 확장).
   if (chromeLocal && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
+      // 다른 창의 패널에서 동의하면 이 패널도 연다.
+      if (area === 'local' && changes[CONSENT_KEY]) setConsent(changes[CONSENT_KEY].newValue === CONSENT_VERSION);
       if (area !== 'local' || !changes[FRAME_KEY]) return;
       const record = changes[FRAME_KEY].newValue || null;
       // 다른 창이 30일 지난 틀을 지웠으면 ‘지웠음’으로 보여 준다.
